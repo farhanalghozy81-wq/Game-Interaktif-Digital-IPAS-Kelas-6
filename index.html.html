@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petualangan Dunia Huruf Hijaiyah - Game Edukasi 3D</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js & Canvas Confetti -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- Google Fonts: Fredoka (UI Ramah Anak) & Noto Naskh Arabic / Amiri (Huruf Hijaiyah & Harakat Jelas) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Fredoka:wght@500;600;700&family=Noto+Naskh+Arabic:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sky-blue: #38bdf8;
+      --emerald: #10b981;
+      --gold: #f59e0b;
+      --pastel-purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 60%, #a7f3d0 100%);
+    }
+
+    /* Kanvas 3D Fullscreen */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+    }
+
+    /* Font khusus Arab agar harakat terbaca sangat jelas oleh anak kelas 2 MDTU */
+    .arabic-text {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.65;
+    }
+
+    /* Gaya 3D Clay / Tombol Timbul Ramah Anak */
+    .btn-3d {
+      position: relative;
+      border-radius: 22px;
+      font-weight: 700;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      cursor: pointer;
+      border: 3px solid rgba(255, 255, 255, 0.65);
+    }
+    .btn-3d:active {
+      transform: translateY(5px) scale(0.97);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      box-shadow: 0 7px 0 #065f46, 0 12px 20px rgba(6, 95, 70, 0.35);
+      color: #ffffff;
+    }
+    .btn-emerald:active {
+      box-shadow: 0 2px 0 #065f46, 0 5px 10px rgba(6, 95, 70, 0.35);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      box-shadow: 0 7px 0 #92400e, 0 12px 20px rgba(146, 64, 14, 0.35);
+      color: #ffffff;
+    }
+    .btn-gold:active {
+      box-shadow: 0 2px 0 #92400e, 0 5px 10px rgba(146, 64, 14, 0.35);
+    }
+
+    .btn-purple {
+      background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+      box-shadow: 0 7px 0 #581c87, 0 12px 20px rgba(88, 28, 135, 0.35);
+      color: #ffffff;
+    }
+    .btn-purple:active {
+      box-shadow: 0 2px 0 #581c87, 0 5px 10px rgba(88, 28, 135, 0.35);
+    }
+
+    .btn-sky {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 7px 0 #075985, 0 12px 20px rgba(7, 89, 133, 0.35);
+      color: #ffffff;
+    }
+    .btn-sky:active {
+      box-shadow: 0 2px 0 #075985, 0 5px 10px rgba(7, 89, 133, 0.35);
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      box-shadow: 0 7px 0 #9f1239, 0 12px 20px rgba(159, 18, 57, 0.35);
+      color: #ffffff;
+    }
+    .btn-rose:active {
+      box-shadow: 0 2px 0 #9f1239, 0 5px 10px rgba(159, 18, 57, 0.35);
+    }
+
+    /* Panel Kaca 3D Lembut */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 4px solid #ffffff;
+      border-radius: 30px;
+      box-shadow: 0 14px 32px rgba(14, 116, 144, 0.22), inset 0 3px 6px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Balok Huruf Hijaiyah 3D */
+    .letter-block {
+      width: 66px;
+      height: 76px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.35rem;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: grab;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+      position: relative;
+      touch-action: manipulation;
+    }
+    @media (min-width: 640px) {
+      .letter-block {
+        width: 78px;
+        height: 88px;
+        font-size: 2.75rem;
+      }
+    }
+    .letter-block:hover {
+      transform: translateY(-6px) scale(1.06);
+    }
+    .letter-block:active {
+      cursor: grabbing;
+      transform: scale(0.95);
+    }
+    .letter-block.used {
+      opacity: 0.28;
+      pointer-events: none;
+      transform: scale(0.88);
+    }
+
+    /* Variasi Warna Balok 3D */
+    .block-color-0 { background: linear-gradient(180deg, #38bdf8, #0284c7); box-shadow: 0 6px 0 #0369a1, 0 10px 15px rgba(2,132,199,0.3); }
+    .block-color-1 { background: linear-gradient(180deg, #34d399, #059669); box-shadow: 0 6px 0 #047857, 0 10px 15px rgba(5,150,105,0.3); }
+    .block-color-2 { background: linear-gradient(180deg, #fbbf24, #d97706); box-shadow: 0 6px 0 #b45309, 0 10px 15px rgba(217,119,6,0.3); }
+    .block-color-3 { background: linear-gradient(180deg, #c084fc, #7e22ce); box-shadow: 0 6px 0 #6b21a8, 0 10px 15px rgba(126,34,206,0.3); }
+    .block-color-4 { background: linear-gradient(180deg, #fb7185, #e11d48); box-shadow: 0 6px 0 #be123c, 0 10px 15px rgba(225,29,72,0.3); }
+    .block-color-5 { background: linear-gradient(180deg, #2dd4bf, #0d9488); box-shadow: 0 6px 0 #0f766e, 0 10px 15px rgba(13,148,136,0.3); }
+
+    /* Slot Penyusunan / Penguraian (RTL) */
+    .slot-box {
+      width: 68px;
+      height: 82px;
+      border-radius: 20px;
+      background: rgba(241, 245, 249, 0.9);
+      border: 3px dashed #94a3b8;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    @media (min-width: 640px) {
+      .slot-box {
+        width: 80px;
+        height: 94px;
+      }
+    }
+    .slot-box.drag-over {
+      border-color: #f59e0b;
+      background: #fef3c7;
+      transform: scale(1.08);
+    }
+    .slot-box.filled {
+      border-style: solid;
+      border-color: #38bdf8;
+      background: #ffffff;
+    }
+
+    /* Animasi Mengambang & Getar */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px) rotate(-3deg); }
+      40% { transform: translateX(10px) rotate(3deg); }
+      60% { transform: translateX(-8px) rotate(-2deg); }
+      80% { transform: translateX(8px) rotate(2deg); }
+    }
+    .animate-shake {
+      animation: shakeError 0.45s ease-in-out;
+    }
+
+    @keyframes popSuccess {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popSuccess 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.6); }
+      50% { box-shadow: 0 0 36px rgba(251, 191, 36, 1); }
+    }
+    .glow-gold {
+      animation: pulseGlow 1.5s infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- Kanvas Dunia 3D Three.js -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Kontainer Utama UI (Di atas Kanvas 3D) -->
+  <div id="app-ui" class="relative z-10 w-full h-full flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
+
+    <!-- HEADER BAR ATAS (Skor Bintang, Dunia Aktif, Tombol Suara & Menu) -->
+    <header class="w-full max-w-6xl mx-auto flex items-center justify-between gap-2 pointer-events-auto">
+      <!-- Info Dunia & Tombol Kembali -->
+      <div class="flex items-center gap-2">
+        <button id="btn-home-top" onclick="goHome()" class="hidden btn-3d btn-sky px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base flex items-center gap-1.5" title="Kembali ke Menu Utama">
+          <span>🏠</span>
+          <span class="hidden sm:inline">Menu Utama</span>
+        </button>
+
+        <div id="world-badge" class="glass-panel px-3.5 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2 border-2">
+          <span id="world-icon" class="text-xl sm:text-2xl">🌳</span>
+          <div>
+            <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-sky-600">Dunia Petualangan</div>
+            <div id="world-name" class="text-sm sm:text-base font-bold text-slate-800">Taman Huruf</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skor Bintang & Kontrol Audio -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="star-counter-box" class="glass-panel px-3.5 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2 border-2 border-amber-300 bg-amber-50/90">
+          <span class="text-xl sm:text-2xl animate-bounce">⭐</span>
+          <div>
+            <div class="text-[10px] sm:text-xs font-bold text-amber-700">Bintangku</div>
+            <div id="score-display" class="text-base sm:text-xl font-extrabold text-amber-600 leading-none">0</div>
+          </div>
+        </div>
+
+        <button id="btn-audio" onclick="toggleAudio()" class="btn-3d btn-gold w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center text-xl" title="Suara & Musik">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- AREA LAYAR UTAMA (Dinamis sesuai State) -->
+    <main class="w-full max-w-5xl mx-auto my-auto flex-1 flex flex-col items-center justify-center overflow-y-auto py-2 pointer-events-none">
+
+      <!-- 1. LAYAR MENU UTAMA -->
+      <section id="screen-menu" class="w-full flex flex-col items-center justify-center text-center pointer-events-auto px-2">
+        <!-- Lencana Mata Pelajaran -->
+        <div class="inline-flex items-center gap-2 bg-white/90 border-2 border-emerald-400 text-emerald-700 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-md mb-3 animate-float">
+          <span>🕌</span>
+          <span>Mata Pelajaran Pegon & Bahasa Arab • Kelas 2 MDTU</span>
+        </div>
+
+        <!-- Judul Spektakuler -->
+        <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white drop-shadow-[0_5px_0_rgba(3,105,161,0.95)] tracking-tight mb-2">
+          🌟 Petualangan Dunia Huruf Hijaiyah 🌟
+        </h1>
+        <p class="text-sm sm:text-lg font-semibold text-sky-950 bg-white/75 backdrop-blur-sm px-5 py-2 rounded-2xl max-w-2xl mb-5 shadow-sm">
+          Ayo berpetualang bersama <b>Zaid</b> & <b>Zahra</b> menjelajahi Taman Huruf, Istana Kata, dan Pulau Para Juara!
+        </p>
+
+        <!-- Karakter Pemandu 2D/3D Interaktif Card -->
+        <div class="flex items-center justify-center gap-3 mb-5 bg-white/85 px-5 py-2.5 rounded-3xl border-2 border-white shadow-lg">
+          <div class="text-3xl sm:text-4xl animate-bounce">👦🏻</div>
+          <div class="text-left">
+            <div class="text-xs font-bold text-emerald-600">Pemandu Petualangan:</div>
+            <div id="mascot-greeting" class="text-sm sm:text-base font-bold text-slate-700">"Assalamu'alaikum! Ayo pilih permainan seru di bawah ini!"</div>
+          </div>
+          <div class="text-3xl sm:text-4xl animate-bounce" style="animation-delay: 0.2s;">🧕🏻</div>
+        </div>
+
+        <!-- Tombol Menu Utama Besar 3D -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 w-full max-w-2xl">
+          <button onclick="startGame('tarkib')" class="btn-3d btn-emerald p-4 sm:p-5 flex items-center gap-4 text-left">
+            <div class="w-14 h-14 rounded-2xl bg-white/25 flex items-center justify-center text-3xl shrink-0">🏰</div>
+            <div>
+              <div class="text-lg sm:text-xl font-extrabold">Menyambung Huruf</div>
+              <div class="text-xs sm:text-sm text-emerald-100 font-medium">Susun huruf hijaiyah menjadi kata</div>
+            </div>
+          </button>
+
+          <button onclick="startGame('tahlil')" class="btn-3d btn-purple p-4 sm:p-5 flex items-center gap-4 text-left">
+            <div class="w-14 h-14 rounded-2xl bg-white/25 flex items-center justify-center text-3xl shrink-0">💎</div>
+            <div>
+              <div class="text-lg sm:text-xl font-extrabold">Mengurai Kata</div>
+              <div class="text-xs sm:text-sm text-purple-100 font-medium">Pecah kata menjadi huruf penyusunnya</div>
+            </div>
+          </button>
+
+          <button onclick="showScreen('levels')" class="btn-3d btn-sky p-4 sm:p-5 flex items-center gap-4 text-left">
+            <div class="w-14 h-14 rounded-2xl bg-white/25 flex items-center justify-center text-3xl shrink-0">🗺️</div>
+            <div>
+              <div class="text-lg sm:text-xl font-extrabold">Pilih Dunia Level</div>
+              <div class="text-xs sm:text-sm text-sky-100 font-medium">Taman, Istana, & Pulau Juara</div>
+            </div>
+          </button>
+
+          <button onclick="showScreen('awards')" class="btn-3d btn-gold p-4 sm:p-5 flex items-center gap-4 text-left">
+            <div class="w-14 h-14 rounded-2xl bg-white/25 flex items-center justify-center text-3xl shrink-0">🏆</div>
+            <div>
+              <div class="text-lg sm:text-xl font-extrabold">Piala & Hadiah</div>
+              <div class="text-xs sm:text-sm text-amber-100 font-medium">Lihat medali & peti harta karun</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="mt-4 flex gap-3">
+          <button onclick="showScreen('guide')" class="btn-3d bg-white text-slate-700 hover:bg-slate-50 px-5 py-2.5 text-sm shadow-md">
+            📖 Panduan Belajar
+          </button>
+          <button onclick="confirmExit()" class="btn-3d btn-rose px-5 py-2.5 text-sm">
+            🚪 Keluar
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. LAYAR PILIH DUNIA LEVEL -->
+      <section id="screen-levels" class="hidden w-full max-w-4xl glass-panel p-5 sm:p-7 pointer-events-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">🗺️ Pilih Dunia Petualangan</h2>
+          <button onclick="goHome()" class="btn-3d btn-rose px-4 py-2 text-sm">Tutup ✖</button>
+        </div>
+        <p class="text-slate-600 text-sm sm:text-base mb-5">Setiap dunia memiliki 10 tantangan seru dengan tingkat kesulitan berbeda. Pilih dunia yang ingin kamu jelajahi!</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Level 1 -->
+          <div onclick="selectLevel(1)" id="card-level-1" class="cursor-pointer rounded-3xl p-5 border-4 border-emerald-400 bg-gradient-to-b from-emerald-50 to-emerald-100 hover:scale-[1.03] transition-transform shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full">LEVEL 1 • MUDAH</span>
+                <span id="badge-lvl-1" class="text-xl">🔓</span>
+              </div>
+              <div class="text-5xl my-3 text-center">🌳</div>
+              <h3 class="text-xl font-extrabold text-emerald-900 text-center">Taman Huruf</h3>
+              <p class="text-xs sm:text-sm text-emerald-800 text-center mt-2">Dunia huruf dasar yang ceria. Kata terdiri dari <b>3 – 4 huruf</b> hijaiyah.</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-emerald-200 text-center">
+              <span class="inline-block bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-xl">Pilih Dunia Ini</span>
+            </div>
+          </div>
+
+          <!-- Level 2 -->
+          <div onclick="selectLevel(2)" id="card-level-2" class="cursor-pointer rounded-3xl p-5 border-4 border-sky-400 bg-gradient-to-b from-sky-50 to-sky-100 hover:scale-[1.03] transition-transform shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="bg-sky-500 text-white text-xs font-bold px-3 py-1 rounded-full">LEVEL 2 • SEDANG</span>
+                <span id="badge-lvl-2" class="text-xl">🔓</span>
+              </div>
+              <div class="text-5xl my-3 text-center">🏰</div>
+              <h3 class="text-xl font-extrabold text-sky-900 text-center">Istana Kata</h3>
+              <p class="text-xs sm:text-sm text-sky-800 text-center mt-2">Istana huruf hijaiyah yang megah. Kata terdiri dari <b>5 – 6 huruf</b> hijaiyah.</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-sky-200 text-center">
+              <span class="inline-block bg-sky-600 text-white font-bold text-xs px-4 py-2 rounded-xl">Pilih Dunia Ini</span>
+            </div>
+          </div>
+
+          <!-- Level 3 -->
+          <div onclick="selectLevel(3)" id="card-level-3" class="cursor-pointer rounded-3xl p-5 border-4 border-purple-400 bg-gradient-to-b from-purple-50 to-purple-100 hover:scale-[1.03] transition-transform shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="bg-purple-500 text-white text-xs font-bold px-3 py-1 rounded-full">LEVEL 3 • TANTANGAN</span>
+                <span id="badge-lvl-3" class="text-xl">🔓</span>
+              </div>
+              <div class="text-5xl my-3 text-center">🚀</div>
+              <h3 class="text-xl font-extrabold text-purple-900 text-center">Pulau Para Juara</h3>
+              <p class="text-xs sm:text-sm text-purple-800 text-center mt-2">Pulau fantasi di atas awan. Kata panjang terdiri dari <b>7 – 8 huruf</b> hijaiyah.</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-purple-200 text-center">
+              <span class="inline-block bg-purple-600 text-white font-bold text-xs px-4 py-2 rounded-xl">Pilih Dunia Ini</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. LAYAR PERMAINAN UTAMA (TARKIB & TAHLIL) -->
+      <section id="screen-game" class="hidden w-full max-w-4xl glass-panel p-4 sm:p-6 pointer-events-auto relative">
+        <!-- Baris Atas Game: Judul Mode, Progress Soal & Tombol Ulang -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-200/80">
+          <div class="flex items-center gap-2.5">
+            <span id="game-mode-icon" class="text-2xl sm:text-3xl">🏰</span>
+            <div>
+              <h2 id="game-mode-title" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-tight">Menyambung Huruf</h2>
+              <p id="game-instruction" class="text-xs sm:text-sm font-semibold text-sky-700">Susun huruf-huruf di bawah dari kanan ke kiri menjadi kata yang benar!</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Indikator Progres 1 - 10 -->
+            <div class="bg-sky-100 border-2 border-sky-300 px-3 py-1.5 rounded-2xl text-center">
+              <div class="text-[10px] font-bold text-sky-700 uppercase">Tantangan</div>
+              <div id="question-progress" class="text-sm sm:text-base font-extrabold text-sky-900">1 / 10</div>
+            </div>
+
+            <button onclick="resetCurrentQuestion()" class="btn-3d btn-gold px-3 py-2 text-xs sm:text-sm" title="Ulangi Susunan Soal Ini">
+              🔄 Ulangi
+            </button>
+          </div>
+        </div>
+
+        <!-- AREA SOAL UTAMA -->
+        <div class="my-4 sm:my-5 flex flex-col items-center">
+          <!-- Petunjuk Arah Kanan ke Kiri -->
+          <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 border border-amber-300 px-3.5 py-1 rounded-full text-xs font-bold mb-3">
+            <span>⬅️</span>
+            <span>Perhatikan Urutan Arab: Mulai dari KANAN ke KIRI</span>
+          </div>
+
+          <!-- TAMPILAN KHUSUS MODE 2 (MENGURAI KATA): Kartu Kata Besar yang Akan Diurai -->
+          <div id="tahlil-target-card" class="hidden mb-4 bg-gradient-to-b from-purple-600 to-indigo-700 text-white px-8 py-4 rounded-3xl border-4 border-amber-300 shadow-xl text-center">
+            <div class="text-xs font-bold text-amber-200 uppercase tracking-wider mb-1">Kata yang Harus Diurai:</div>
+            <div id="tahlil-word-display" class="arabic-text text-5xl sm:text-6xl font-bold drop-shadow-md py-1">الْخَبَرُ</div>
+            <div id="tahlil-meaning-display" class="text-xs sm:text-sm text-purple-200 mt-1 font-medium">Artinya: Berita / Kabar</div>
+          </div>
+
+          <!-- TAMPILAN KHUSUS MODE 1 (MENYAMBUNG HURUF): Petunjuk Arti Kata & Hasil Sambung -->
+          <div id="tarkib-info-card" class="mb-3 text-center">
+            <span id="tarkib-meaning-badge" class="inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 px-4 py-1 rounded-full text-xs sm:text-sm font-bold">
+              Petunjuk Kata: Berita / Kabar
+            </span>
+          </div>
+
+          <!-- KOTAK SLOT JAWABAN (RTL: Kanan ke Kiri) -->
+          <div class="w-full bg-sky-50/90 border-3 border-sky-200 rounded-3xl p-3 sm:p-4 flex flex-col items-center">
+            <div class="text-xs font-bold text-slate-500 mb-2">Kotak Susunan Huruf (Klik kotak terisi untuk mengembalikan huruf):</div>
+
+            <!-- Kontainer Slot RTL -->
+            <div id="slots-container" dir="rtl" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 min-h-[96px]">
+              <!-- Slot di-render oleh JS -->
+            </div>
+
+            <!-- Kotak Hasil Kata Bersambung (Muncul saat jawaban benar!) -->
+            <div id="merged-word-banner" class="hidden mt-3 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500 text-white px-7 py-3 rounded-2xl border-4 border-amber-300 shadow-lg text-center animate-pop">
+              <div class="text-xs font-bold text-amber-200">✨ Kata Tersambung Sempurna ✨</div>
+              <div id="merged-word-text" class="arabic-text text-4xl sm:text-5xl font-bold mt-1">الْخَبَرُ</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AREA PILIHAN BALOK HURUF HIJAIYAH 3D -->
+        <div class="bg-white/80 rounded-3xl p-3 sm:p-4 border-2 border-slate-200 text-center">
+          <div class="text-xs sm:text-sm font-bold text-slate-600 mb-3">
+            👆 Klik atau Geser (Drag) Balok Huruf di Bawah Ini:
+          </div>
+          <div id="blocks-pool" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 min-h-[90px]">
+            <!-- Balok huruf acak di-render oleh JS -->
+          </div>
+        </div>
+
+        <!-- TOMBOL AKSI BAWAH -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div id="feedback-pill" class="flex-1 min-w-[200px] px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm sm:text-base flex items-center gap-2">
+            <span id="feedback-icon">💡</span>
+            <span id="feedback-text">Ayo susun hurufnya dari kanan ke kiri!</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button id="btn-check" onclick="checkAnswer()" class="btn-3d btn-emerald px-6 py-3 text-base sm:text-lg">
+              ✅ Periksa Jawaban
+            </button>
+            <button id="btn-next" onclick="nextQuestion()" class="hidden btn-3d btn-sky px-6 py-3 text-base sm:text-lg glow-gold">
+              Lanjut ➡️
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LAYAR PIALA & PENGHARGAAN -->
+      <section id="screen-awards" class="hidden w-full max-w-4xl glass-panel p-5 sm:p-7 pointer-events-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">🏆 Piala, Medali & Harta Karun</h2>
+          <button onclick="goHome()" class="btn-3d btn-rose px-4 py-2 text-sm">Tutup ✖</button>
+        </div>
+
+        <!-- Ringkasan Statistik -->
+        <div class="grid grid-cols-3 gap-3 mb-6">
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-center">
+            <div class="text-2xl sm:text-3xl">⭐</div>
+            <div id="award-total-stars" class="text-xl sm:text-2xl font-extrabold text-amber-600">0</div>
+            <div class="text-xs font-bold text-amber-800">Total Bintang</div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 text-center">
+            <div class="text-2xl sm:text-3xl">✅</div>
+            <div id="award-total-solved" class="text-xl sm:text-2xl font-extrabold text-emerald-600">0</div>
+            <div class="text-xs font-bold text-emerald-800">Soal Selesai</div>
+          </div>
+          <div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-3 text-center">
+            <div class="text-2xl sm:text-3xl">🎁</div>
+            <div id="award-total-chests" class="text-xl sm:text-2xl font-extrabold text-purple-600">0</div>
+            <div class="text-xs font-bold text-purple-800">Peti Terbuka</div>
+          </div>
+        </div>
+
+        <!-- Daftar 3 Penghargaan Utama -->
+        <h3 class="text-lg font-extrabold text-slate-700 mb-3">Koleksi Gelar & Medali:</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div id="medal-1" class="rounded-3xl p-4 border-3 border-slate-300 bg-slate-100 text-center transition-all">
+            <div class="text-5xl mb-2 filter grayscale opacity-50" id="medal-1-icon">🏆</div>
+            <div class="font-extrabold text-slate-800">Juara Huruf Dasar</div>
+            <div class="text-xs text-slate-500 mt-1">Selesaikan Level 1 (Taman Huruf) atau kumpulkan 50 Bintang</div>
+            <div id="medal-1-status" class="mt-2 inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-600">Belum Terbuka</div>
+          </div>
+
+          <div id="medal-2" class="rounded-3xl p-4 border-3 border-slate-300 bg-slate-100 text-center transition-all">
+            <div class="text-5xl mb-2 filter grayscale opacity-50" id="medal-2-icon">🌟</div>
+            <div class="font-extrabold text-slate-800">Bintang Bahasa Arab</div>
+            <div class="text-xs text-slate-500 mt-1">Selesaikan Level 2 (Istana Kata) atau kumpulkan 100 Bintang</div>
+            <div id="medal-2-status" class="mt-2 inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-600">Belum Terbuka</div>
+          </div>
+
+          <div id="medal-3" class="rounded-3xl p-4 border-3 border-slate-300 bg-slate-100 text-center transition-all">
+            <div class="text-5xl mb-2 filter grayscale opacity-50" id="medal-3-icon">🥇</div>
+            <div class="font-extrabold text-slate-800">Pahlawan Kata</div>
+            <div class="text-xs text-slate-500 mt-1">Selesaikan Level 3 (Pulau Para Juara) atau kumpulkan 150 Bintang</div>
+            <div id="medal-3-status" class="mt-2 inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-600">Belum Terbuka</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. LAYAR PANDUAN BELAJAR -->
+      <section id="screen-guide" class="hidden w-full max-w-3xl glass-panel p-5 sm:p-7 pointer-events-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-extrabold text-slate-800">📖 Panduan Belajar Pegon & Huruf Hijaiyah</h2>
+          <button onclick="goHome()" class="btn-3d btn-rose px-4 py-2 text-sm">Tutup ✖</button>
+        </div>
+
+        <div class="space-y-3 text-sm sm:text-base text-slate-700 max-h-[60vh] overflow-y-auto pr-1">
+          <div class="bg-emerald-50 border-2 border-emerald-200 p-4 rounded-2xl">
+            <h3 class="font-extrabold text-emerald-800 mb-1">1. Arah Penulisan Arab (Kanan ke Kiri)</h3>
+            <p>Huruf hijaiyah selalu ditulis dan disusun dari <b>sebelah kanan ke sebelah kiri</b>. Nomor urut <b>1</b> selalu berada di paling kanan.</p>
+          </div>
+
+          <div class="bg-sky-50 border-2 border-sky-200 p-4 rounded-2xl">
+            <h3 class="font-extrabold text-sky-800 mb-1">2. Huruf yang Tidak Bisa Disambung ke Kiri</h3>
+            <p>Ada 6 huruf hijaiyah yang bisa disambung dari kanan, tetapi <b>tidak bisa menyambung huruf setelahnya (di sebelah kirinya)</b>, yaitu:</p>
+            <div class="arabic-text text-3xl font-bold text-center text-sky-900 bg-white py-2 rounded-xl mt-2 border border-sky-200">
+              ا  ،  د  ،  ذ  ،  ر  ،  ز  ،  و
+            </div>
+          </div>
+
+          <div class="bg-purple-50 border-2 border-purple-200 p-4 rounded-2xl">
+            <h3 class="font-extrabold text-purple-800 mb-1">3. Dua Mode Permainan Seru</h3>
+            <ul class="list-disc list-inside space-y-1">
+              <li><b>Menyambung Huruf:</b> Menggabungkan huruf-huruf tunggal menjadi kata bersambung yang benar.</li>
+              <li><b>Mengurai Kata:</b> Memecah kata yang sudah bersambung menjadi huruf-huruf asalnya satu per satu.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER KECIL -->
+    <footer class="w-full text-center text-xs font-bold text-sky-950/75 pointer-events-none">
+      Petualangan Dunia Huruf Hijaiyah • Media Pembelajaran Interaktif Kelas 2 MDTU
+    </footer>
+  </div>
+
+  <!-- MODAL PETI HARTA KARUN & PENYELESAIAN LEVEL (Custom Modal, Tanpa alert/confirm) -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-box" class="glass-panel max-w-md w-full p-6 text-center animate-pop border-4 border-amber-300">
+      <div id="modal-emoji" class="text-6xl sm:text-7xl mb-3 animate-bounce">🎁</div>
+      <h3 id="modal-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">Peti Harta Karun Terbuka!</h3>
+      <p id="modal-desc" class="text-sm sm:text-base text-slate-600 mb-5">Selamat! Kamu telah menyelesaikan 5 tantangan dan mendapatkan bonus bintang!</p>
+      <div id="modal-reward-badge" class="inline-block bg-amber-100 border-2 border-amber-400 text-amber-800 font-extrabold px-5 py-2 rounded-2xl text-lg mb-5">
+        +20 Bintang Bonus! ⭐
+      </div>
+      <div class="flex justify-center gap-3">
+        <button id="modal-btn-primary" onclick="closeModal()" class="btn-3d btn-emerald px-6 py-3 text-base w-full">
+          Lanjutkan Petualangan! 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. BANK SOAL KURIKULUM KELAS 2 MDTU (PEGON & BAHASA ARAB DASAR)
+       =========================================================================
+       Setiap soal memiliki:
+       - word: Kata Arab bersambung lengkap dengan harakat yang benar
+       - letters: Array huruf penyusun tunggal berurutan dari huruf pertama (kanan) ke terakhir (kiri)
+       - meaning: Arti kata dalam Bahasa Indonesia
+    */
+    const QUESTION_BANK = {
+      // LEVEL 1: TAMAN HURUF (3 - 4 Huruf Hijaiyah)
+      1: [
+        { word: "بَابٌ", letters: ["ب", "ا", "ب"], meaning: "Pintu" },
+        { word: "كَتَبَ", letters: ["ك", "ت", "ب"], meaning: "Menulis" },
+        { word: "قَرَأَ", letters: ["ق", "ر", "أ"], meaning: "Membaca" },
+        { word: "مَسْجِدٌ", letters: ["م", "س", "ج", "د"], meaning: "Masjid" },
+        { word: "قَلَمٌ", letters: ["ق", "ل", "م"], meaning: "Pena / Pulpen" },
+        { word: "بَيْتٌ", letters: ["ب", "ي", "ت"], meaning: "Rumah" },
+        { word: "وَلَدٌ", letters: ["و", "ل", "د"], meaning: "Anak Laki-laki" },
+        { word: "شَمْسٌ", letters: ["ش", "م", "س"], meaning: "Matahari" },
+        { word: "قَمَرٌ", letters: ["ق", "م", "ر"], meaning: "Bulan" },
+        { word: "كِتَابٌ", letters: ["ك", "ت", "ا", "ب"], meaning: "Buku" },
+        { word: "عِلْمٌ", letters: ["ع", "ل", "م"], meaning: "Ilmu" },
+        { word: "نُورٌ", letters: ["ن", "و", "ر"], meaning: "Cahaya" }
+      ],
+      // LEVEL 2: ISTANA KATA (5 - 6 Huruf Hijaiyah)
+      2: [
+        { word: "الْخَبَرُ", letters: ["ا", "ل", "خ", "ب", "ر"], meaning: "Berita / Kabar" },
+        { word: "الْقَلَمُ", letters: ["ا", "ل", "ق", "ل", "م"], meaning: "Pena Itu" },
+        { word: "الْكِتَابُ", letters: ["ا", "ل", "ك", "ت", "ا", "ب"], meaning: "Buku Itu" },
+        { word: "الْبَيْتُ", letters: ["ا", "ل", "ب", "ي", "ت"], meaning: "Rumah Itu" },
+        { word: "الْوَلَدُ", letters: ["ا", "ل", "و", "ل", "د"], meaning: "Anak Laki-laki Itu" },
+        { word: "الْمَسْجِدُ", letters: ["ا", "ل", "م", "س", "ج", "د"], meaning: "Masjid Itu" },
+        { word: "مَدْرَسَةٌ", letters: ["م", "د", "ر", "س", "ة"], meaning: "Sekolah / Madrasah" },
+        { word: "تِلْمِيذٌ", letters: ["ت", "ل", "م", "ي", "ذ"], meaning: "Murid Laki-laki" },
+        { word: "أُسْتَاذٌ", letters: ["أ", "س", "ت", "ا", "ذ"], meaning: "Guru / Ustadz" },
+        { word: "الْحَمْدُ", letters: ["ا", "ل", "ح", "م", "د"], meaning: "Segala Puji" },
+        { word: "الْجَنَّةُ", letters: ["ا", "ل", "ج", "ن", "ة"], meaning: "Surga / Taman" },
+        { word: "كُرْسِيٌّ", letters: ["ك", "ر", "س", "ي"], meaning: "Kursi" }
+      ],
+      // LEVEL 3: PULAU PARA JUARA (7 - 8 Huruf Hijaiyah)
+      3: [
+        { word: "الْمَدْرَسَةُ", letters: ["ا", "ل", "م", "د", "ر", "س", "ة"], meaning: "Sekolah / Madrasah Itu" },
+        { word: "التِّلْمِيذَةُ", letters: ["ا", "ل", "ت", "ل", "م", "ي", "ذ", "ة"], meaning: "Murid Perempuan Itu" },
+        { word: "الْأُسْتَاذَةُ", letters: ["ا", "ل", "أ", "س", "ت", "ا", "ذ", "ة"], meaning: "Guru Perempuan Itu" },
+        { word: "الْمَكْتَبَةُ", letters: ["ا", "ل", "م", "ك", "ت", "ب", "ة"], meaning: "Perpustakaan Itu" },
+        { word: "السَّبُّورَةُ", letters: ["ا", "ل", "س", "ب", "و", "ر", "ة"], meaning: "Papan Tulis Itu" },
+        { word: "الْمِمْسَحَةُ", letters: ["ا", "ل", "م", "م", "س", "ح", "ة"], meaning: "Penghapus Itu" },
+        { word: "الْحَقِيبَةُ", letters: ["ا", "ل", "ح", "ق", "ي", "ب", "ة"], meaning: "Tas Sekolah Itu" },
+        { word: "الْمِسْطَرَةُ", letters: ["ا", "ل", "م", "س", "ط", "ر", "ة"], meaning: "Penggaris Itu" },
+        { word: "الْكُرَّاسَةُ", letters: ["ا", "ل", "ك", "ر", "ا", "س", "ة"], meaning: "Buku Tulis Itu" },
+        { word: "الْمُعَلِّمُونَ", letters: ["ا", "ل", "م", "ع", "ل", "م", "و", "ن"], meaning: "Para Guru" }
+      ]
+    };
+
+    // Huruf Hijaiyah Tambahan untuk Pengecoh pada Mode Mengurai Kata
+    const ALL_HIJAIYAH = ["ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص", "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "و", "ه", "ي", "ة"];
+
+    const LEVEL_INFO = {
+      1: { name: "Taman Huruf", icon: "🌳", skyColor: 0x38bdf8, groundColor: 0x34d399 },
+      2: { name: "Istana Kata", icon: "🏰", skyColor: 0x60a5fa, groundColor: 0xfbbf24 },
+      3: { name: "Pulau Para Juara", icon: "🚀", skyColor: 0xa855f7, groundColor: 0xf472b6 }
+    };
+
+    /* =========================================================================
+       2. STATE PERMAINAN
+       ========================================================================= */
+    const state = {
+      currentScreen: "menu",
+      mode: "tarkib", // 'tarkib' (Menyambung) atau 'tahlil' (Mengurai)
+      level: 1,
+      stars: 0,
+      solvedCount: 0,
+      chestsOpened: 0,
+      completedLevels: { 1: false, 2: false, 3: false },
+      questions: [],
+      qIndex: 0,
+      currentSlots: [], // Array berisi index balok yang ditaruh di tiap slot, atau null
+      poolBlocks: [],   // Array objek { id, char, colorIdx, used }
+      isAnsweredCorrectly: false,
+      audioEnabled: true
+    };
+
+    /* =========================================================================
+       3. SISTEM AUDIO WEB AUDIO API (Tanpa File Eksternal)
+       ========================================================================= */
+    let audioCtx = null;
+    let bgmInterval = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = "sine", duration = 0.15, vol = 0.15, delay = 0) {
+      if (!state.audioEnabled) return;
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function sfxClick() {
+      playTone(520, "triangle", 0.1, 0.16, 0);
+      playTone(680, "sine", 0.12, 0.14, 0.05);
+    }
+
+    function sfxRemove() {
+      playTone(420, "sine", 0.12, 0.14, 0);
+      playTone(320, "sine", 0.12, 0.12, 0.05);
+    }
+
+    function sfxSuccess() {
+      // Fanfare ceria naik
+      playTone(523.25, "triangle", 0.18, 0.2, 0);     // C5
+      playTone(659.25, "triangle", 0.18, 0.2, 0.12);  // E5
+      playTone(783.99, "triangle", 0.18, 0.2, 0.24);  // G5
+      playTone(1046.50, "triangle", 0.4, 0.24, 0.36); // C6
+    }
+
+    function sfxError() {
+      // Boing lembut ramah anak
+      playTone(260, "sawtooth", 0.18, 0.12, 0);
+      playTone(210, "sawtooth", 0.25, 0.12, 0.14);
+    }
+
+    function sfxTreasure() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((n, idx) => {
+        playTone(n, "sine", 0.28, 0.2, idx * 0.09);
+      });
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      const btn = document.getElementById("btn-audio");
+      btn.textContent = state.audioEnabled ? "🔊" : "🔇";
+      if (state.audioEnabled) {
+        sfxClick();
+      }
+    }
+
+    /* =========================================================================
+       4. DUNIA 3D INTERAKTIF MENGGUNAKAN THREE.JS
+       ========================================================================= */
+    let scene, camera, renderer;
+    let worldGroup, cloudsGroup, floatingLettersGroup, mascotGroup;
+    let mouseX = 0, mouseY = 0;
+    let mascotJumpTimer = 0;
+
+    function init3DWorld() {
+      const canvas = document.getElementById("bg-canvas");
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xbae6fd, 0.014);
+
+      camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 5.5, 18);
+      camera.lookAt(0, 2, 0);
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+
+      // Pencahayaan Lembut Kartun 3D
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+      dirLight.position.set(12, 22, 15);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x34d399, 0.45);
+      scene.add(hemiLight);
+
+      worldGroup = new THREE.Group();
+      cloudsGroup = new THREE.Group();
+      floatingLettersGroup = new THREE.Group();
+      mascotGroup = new THREE.Group();
+
+      scene.add(worldGroup);
+      scene.add(cloudsGroup);
+      scene.add(floatingLettersGroup);
+      scene.add(mascotGroup);
+
+      buildEnvironment(state.level);
+      buildClouds();
+      buildFloatingHijaiyahBlocks();
+      buildCuteMascots();
+
+      // Interaksi Kamera dengan Gerakan Mouse / Sentuhan
+      window.addEventListener("mousemove", (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener("resize", onWindowResize);
+    }
+
+    // Membangun Lingkungan 3D sesuai Dunia Level (Taman, Istana, Pulau Juara)
+    function buildEnvironment(lvl) {
+      while (worldGroup.children.length > 0) {
+        worldGroup.remove(worldGroup.children[0]);
+      }
+
+      // Pulau Utama Melayang
+      const islandGeo = new THREE.CylinderGeometry(11, 6.5, 4.5, 24);
+      const groundCol = LEVEL_INFO[lvl].groundColor;
+      const islandMat = new THREE.MeshStandardMaterial({ color: groundCol, roughness: 0.6 });
+      const island = new THREE.Mesh(islandGeo, islandMat);
+      island.position.y = -2.5;
+      worldGroup.add(island);
+
+      // Lapisan Tanah Bawah Pulau
+      const dirtGeo = new THREE.ConeGeometry(8.5, 6, 18);
+      const dirtMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 });
+      const dirt = new THREE.Mesh(dirtGeo, dirtMat);
+      dirt.rotation.x = Math.PI;
+      dirt.position.y = -6.5;
+      worldGroup.add(dirt);
+
+      if (lvl === 1) {
+        // LEVEL 1: TAMAN HURUF (Pohon-pohon Kartun & Jembatan Pelangi)
+        const treePositions = [[-7, 0, -4], [7.5, 0, -3], [-6, 0, 3], [6.5, 0, 4]];
+        treePositions.forEach(([x, y, z]) => {
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.35, 0.5, 2.2, 10),
+            new THREE.MeshStandardMaterial({ color: 0x92400e })
+          );
+          trunk.position.set(x, 0.8, z);
+          worldGroup.add(trunk);
+
+          const leaves = new THREE.Mesh(
+            new THREE.SphereGeometry(1.6, 16, 16),
+            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 })
+          );
+          leaves.position.set(x, 2.5, z);
+          worldGroup.add(leaves);
+        });
+      } else if (lvl === 2) {
+        // LEVEL 2: ISTANA KATA (Istana Islami dengan Kubah Emas & Menara)
+        const castleBase = new THREE.Mesh(
+          new THREE.BoxGeometry(7, 4.2, 4.5),
+          new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+        );
+        castleBase.position.set(0, 1.8, -5.5);
+        worldGroup.add(castleBase);
+
+        // Kubah Utama Emas
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(2.2, 24, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.3, roughness: 0.3 })
+        );
+        dome.position.set(0, 3.9, -5.5);
+        worldGroup.add(dome);
+
+        // Menara Kiri & Kanan
+        [-4.2, 4.2].forEach((tx) => {
+          const tower = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.8, 0.9, 5.8, 16),
+            new THREE.MeshStandardMaterial({ color: 0xfffbeb })
+          );
+          tower.position.set(tx, 2.6, -5.5);
+          worldGroup.add(tower);
+
+          const topCone = new THREE.Mesh(
+            new THREE.ConeGeometry(1.05, 1.8, 16),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+          );
+          topCone.position.set(tx, 6.2, -5.5);
+          worldGroup.add(topCone);
+        });
+      } else {
+        // LEVEL 3: PULAU PARA JUARA (Pilar Kristal & Peti Harta Karun Emas)
+        const crystalColors = [0xc084fc, 0x38bdf8, 0xfbbf24, 0xf472b6];
+        [[-6.5, -4], [6.5, -4], [-5, 3.5], [5, 3.5]].forEach(([x, z], i) => {
+          const crystal = new THREE.Mesh(
+            new THREE.OctahedronGeometry(1.4, 0),
+            new THREE.MeshStandardMaterial({ color: crystalColors[i], roughness: 0.2, metalness: 0.2 })
+          );
+          crystal.position.set(x, 1.5, z);
+          worldGroup.add(crystal);
+        });
+
+        // Peti Harta Karun Emas di Belakang
+        const chest = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 1.6, 1.8),
+          new THREE.MeshStandardMaterial({ color: 0xd97706 })
+        );
+        chest.position.set(0, 0.6, -5);
+        worldGroup.add(chest);
+      }
+    }
+
+    // Awan 3D Lembut Bergerak
+    function buildClouds() {
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+      for (let i = 0; i < 8; i++) {
+        const cloud = new THREE.Group();
+        const puffs = 3 + Math.floor(Math.random() * 2);
+        for (let p = 0; p < puffs; p++) {
+          const geo = new THREE.SphereGeometry(1.1 + Math.random() * 0.6, 12, 12);
+          const mesh = new THREE.Mesh(geo, cloudMat);
+          mesh.position.set(p * 1.2 - 1.5, Math.random() * 0.4, 0);
+          cloud.add(mesh);
+        }
+        cloud.position.set((Math.random() - 0.5) * 34, 7 + Math.random() * 5, -8 - Math.random() * 10);
+        cloud.userData = { speed: 0.012 + Math.random() * 0.015 };
+        cloudsGroup.add(cloud);
+      }
+    }
+
+    // Membuat Tekstur Kanvas untuk Balok Huruf Hijaiyah 3D Melayang
+    function createLetterTexture(char, bgColor) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Bingkai putih lembut
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(12, 12, 232, 232);
+
+      // Huruf Hijaiyah
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 145px 'Noto Naskh Arabic', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(char, 128, 136);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      return tex;
+    }
+
+    // Balok-Balok Huruf Hijaiyah 3D Melayang & Berputar di Latar
+    function buildFloatingHijaiyahBlocks() {
+      const sampleLetters = ["ا", "ب", "ت", "ج", "ح", "د", "ر", "س", "ع", "ق", "ك", "ل", "م", "ن", "و", "ي"];
+      const colors = ["#0284c7", "#059669", "#d97706", "#7e22ce", "#e11d48", "#0d9488"];
+
+      sampleLetters.forEach((char, idx) => {
+        const tex = createLetterTexture(char, colors[idx % colors.length]);
+        const geo = new THREE.BoxGeometry(1.35, 1.35, 1.35);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
+        const cube = new THREE.Mesh(geo, mat);
+
+        const angle = (idx / sampleLetters.length) * Math.PI * 2;
+        const radius = 10.5 + (idx % 3) * 1.8;
+        cube.position.set(
+          Math.cos(angle) * radius,
+          2 + (idx % 4) * 1.4,
+          Math.sin(angle) * radius - 3
+        );
+        cube.userData = {
+          baseY: cube.position.y,
+          phase: idx * 0.7,
+          rotSpeed: 0.008 + (idx % 3) * 0.004
+        };
+        floatingLettersGroup.add(cube);
+      });
+    }
+
+    // Karakter Anak Muslim Kartun 3D Sederhana (Zaid & Zahra) di Pulau
+    function buildCuteMascots() {
+      // Karakter Zaid (Anak Laki-laki Berpeci)
+      const zaid = createChibiCharacter(0x38bdf8, 0xffffff, false);
+      zaid.position.set(-8.2, 0.3, 1.5);
+      mascotGroup.add(zaid);
+
+      // Karakter Zahra (Anak Perempuan Berhijab)
+      const zahra = createChibiCharacter(0xf472b6, 0xfef08a, true);
+      zahra.position.set(8.2, 0.3, 1.5);
+      mascotGroup.add(zahra);
+    }
+
+    function createChibiCharacter(clothesColor, hatColor, isHijab) {
+      const group = new THREE.Group();
+
+      // Badan
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.75, 1.4, 16),
+        new THREE.MeshStandardMaterial({ color: clothesColor })
+      );
+      body.position.y = 0.7;
+      group.add(body);
+
+      // Kepala
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.68, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xffedd5 })
+      );
+      head.position.y = 1.95;
+      group.add(head);
+
+      if (!isHijab) {
+        // Peci Putih
+        const peci = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.56, 0.62, 0.45, 16),
+          new THREE.MeshStandardMaterial({ color: hatColor })
+        );
+        peci.position.y = 2.52;
+        group.add(peci);
+      } else {
+        // Kerudung / Hijab
+        const hijab = new THREE.Mesh(
+          new THREE.SphereGeometry(0.76, 20, 20),
+          new THREE.MeshStandardMaterial({ color: hatColor })
+        );
+        hijab.position.set(0, 1.98, -0.12);
+        group.add(hijab);
+      }
+
+      return group;
+    }
+
+    function triggerMascotCelebration() {
+      mascotJumpTimer = 1.2;
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      const time = performance.now() * 0.001;
+
+      // Gerakan Awan
+      cloudsGroup.children.forEach((cloud) => {
+        cloud.position.x += cloud.userData.speed;
+        if (cloud.position.x > 20) cloud.position.x = -20;
+      });
+
+      // Gerakan Huruf Hijaiyah Melayang
+      floatingLettersGroup.children.forEach((cube) => {
+        cube.position.y = cube.userData.baseY + Math.sin(time * 2 + cube.userData.phase) * 0.45;
+        cube.rotation.y += cube.userData.rotSpeed;
+        cube.rotation.x = Math.sin(time + cube.userData.phase) * 0.2;
+      });
+
+      // Animasi Karakter Pemandu
+      mascotGroup.children.forEach((char, i) => {
+        let jumpOffset = 0;
+        if (mascotJumpTimer > 0) {
+          jumpOffset = Math.abs(Math.sin(mascotJumpTimer * 10)) * 1.2;
+          mascotJumpTimer -= 0.015;
+        }
+        char.position.y = 0.3 + Math.sin(time * 3 + i) * 0.12 + jumpOffset;
+        char.rotation.y = Math.sin(time * 1.5 + i) * 0.25;
+      });
+
+      // Paralaks Kamera Halus
+      camera.position.x += (mouseX * 1.8 - camera.position.x) * 0.04;
+      camera.position.y += (5.5 - mouseY * 1.0 - camera.position.y) * 0.04;
+      camera.lookAt(0, 1.8, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       5. NAVIGASI LAYAR & LOGIKA PERMAINAN
+       ========================================================================= */
+    function showScreen(screenName) {
+      sfxClick();
+      state.currentScreen = screenName;
+      const screens = ["menu", "levels", "game", "awards", "guide"];
+      screens.forEach((s) => {
+        const el = document.getElementById(`screen-${s}`);
+        if (el) el.classList.toggle("hidden", s !== screenName);
+      });
+
+      const btnHomeTop = document.getElementById("btn-home-top");
+      btnHomeTop.classList.toggle("hidden", screenName === "menu");
+
+      if (screenName === "awards") {
+        updateAwardsUI();
+      }
+    }
+
+    function goHome() {
+      showScreen("menu");
+    }
+
+    function selectLevel(lvl) {
+      sfxClick();
+      state.level = lvl;
+      document.getElementById("world-icon").textContent = LEVEL_INFO[lvl].icon;
+      document.getElementById("world-name").textContent = LEVEL_INFO[lvl].name;
+
+      // Perbarui dunia 3D
+      buildEnvironment(lvl);
+      scene.fog.color.setHex(LEVEL_INFO[lvl].skyColor);
+
+      showModal(
+        LEVEL_INFO[lvl].icon,
+        `Dunia ${LEVEL_INFO[lvl].name} Dipilih!`,
+        `Kamu sekarang berada di ${LEVEL_INFO[lvl].name}. Pilih "Menyambung Huruf" atau "Mengurai Kata" untuk mulai berpetualang!`,
+        `Siap Berpetualang!`
+      );
+      goHome();
+    }
+
+    // Mengacak Array (Fisher-Yates Shuffle)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Memulai Mode Game ('tarkib' atau 'tahlil')
+    function startGame(mode) {
+      sfxClick();
+      state.mode = mode;
+      // Ambil 10 soal acak dari level yang aktif
+      const bank = QUESTION_BANK[state.level];
+      state.questions = shuffleArray(bank).slice(0, 10);
+      state.qIndex = 0;
+
+      // Atur Judul & Instruksi Mode
+      if (mode === "tarkib") {
+        document.getElementById("game-mode-icon").textContent = "🏰";
+        document.getElementById("game-mode-title").textContent = "Menyambung Huruf";
+        document.getElementById("game-instruction").textContent = "Susun huruf-huruf di bawah dari kanan ke kiri menjadi kata yang benar!";
+        document.getElementById("tahlil-target-card").classList.add("hidden");
+        document.getElementById("tarkib-info-card").classList.remove("hidden");
+      } else {
+        document.getElementById("game-mode-icon").textContent = "💎";
+        document.getElementById("game-mode-title").textContent = "Mengurai Kata";
+        document.getElementById("game-instruction").textContent = "Uraikan kata di atas menjadi huruf-huruf penyusunnya dari kanan ke kiri!";
+        document.getElementById("tahlil-target-card").classList.remove("hidden");
+        document.getElementById("tarkib-info-card").classList.add("hidden");
+      }
+
+      showScreen("game");
+      loadCurrentQuestion();
+    }
+
+    function loadCurrentQuestion() {
+      const q = state.questions[state.qIndex];
+      state.isAnsweredCorrectly = false;
+      state.currentSlots = new Array(q.letters.length).fill(null);
+
+      // Update Progres
+      document.getElementById("question-progress").textContent = `${state.qIndex + 1} / ${state.questions.length}`;
+      document.getElementById("merged-word-banner").classList.add("hidden");
+      document.getElementById("btn-check").classList.remove("hidden");
+      document.getElementById("btn-next").classList.add("hidden");
+      setFeedback("💡", "Ayo susun balok huruf dari kanan ke kiri!", "bg-slate-100 text-slate-700");
+
+      // Siapkan Balok Pilihan
+      let lettersForPool = [...q.letters];
+      if (state.mode === "tahlil") {
+        // Tampilkan kata besar bersambung di kartu atas
+        document.getElementById("tahlil-word-display").textContent = q.word;
+        document.getElementById("tahlil-meaning-display").textContent = `Artinya: ${q.meaning}`;
+
+        // Tambahkan 2 huruf pengecoh acak agar menantang
+        const distractors = shuffleArray(ALL_HIJAIYAH.filter((h) => !q.letters.includes(h))).slice(0, 2);
+        lettersForPool = [...lettersForPool, ...distractors];
+      } else {
+        document.getElementById("tarkib-meaning-badge").textContent = `Petunjuk Kata: ${q.meaning}`;
+      }
+
+      // Acak urutan balok pilihan
+      const shuffledPool = shuffleArray(lettersForPool);
+      state.poolBlocks = shuffledPool.map((char, idx) => ({
+        id: idx,
+        char: char,
+        colorIdx: idx % 6,
+        used: false
+      }));
+
+      renderSlots();
+      renderPool();
+    }
+
+    function resetCurrentQuestion() {
+      if (state.isAnsweredCorrectly) return;
+      sfxRemove();
+      state.currentSlots.fill(null);
+      state.poolBlocks.forEach((b) => (b.used = false));
+      setFeedback("🔄", "Susunan diulang! Ayo susun lagi dari kanan ke kiri.", "bg-sky-100 text-sky-800");
+      renderSlots();
+      renderPool();
+    }
+
+    // Render Kotak Slot Jawaban (RTL: Index 0 berada di Paling Kanan)
+    function renderSlots() {
+      const container = document.getElementById("slots-container");
+      container.innerHTML = "";
+
+      state.currentSlots.forEach((blockId, slotIdx) => {
+        const slotEl = document.createElement("div");
+        slotEl.className = `slot-box ${blockId !== null ? "filled" : ""}`;
+        slotEl.dataset.slotIndex = slotIdx;
+
+        // Drag & Drop Listeners pada Slot
+        slotEl.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (!state.isAnsweredCorrectly) slotEl.classList.add("drag-over");
+        });
+        slotEl.addEventListener("dragleave", () => {
+          slotEl.classList.remove("drag-over");
+        });
+        slotEl.addEventListener("drop", (e) => {
+          e.preventDefault();
+          slotEl.classList.remove("drag-over");
+          if (state.isAnsweredCorrectly) return;
+          const draggedBlockId = parseInt(e.dataTransfer.getData("text/plain"), 10);
+          if (!isNaN(draggedBlockId)) {
+            placeBlockIntoSlot(draggedBlockId, slotIdx);
+          }
+        });
+
+        if (blockId !== null) {
+          const blockObj = state.poolBlocks.find((b) => b.id === blockId);
+          slotEl.innerHTML = `
+            <div class="w-full h-full rounded-2xl flex items-center justify-center text-white text-3xl sm:text-4xl font-bold arabic-text block-color-${blockObj.colorIdx} cursor-pointer shadow-md">
+              ${blockObj.char}
+            </div>
+            <span class="absolute -bottom-2 bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${slotIdx + 1}</span>
+          `;
+          slotEl.onclick = () => {
+            if (!state.isAnsweredCorrectly) {
+              removeBlockFromSlot(slotIdx);
+            }
+          };
+        } else {
+          slotEl.innerHTML = `
+            <span class="text-xs font-extrabold text-slate-400">Huruf ${slotIdx + 1}</span>
+            <span class="text-[10px] text-slate-400 mt-0.5">${slotIdx === 0 ? "(Kanan)" : ""}</span>
+          `;
+        }
+
+        container.appendChild(slotEl);
+      });
+    }
+
+    // Render Pilihan Balok Huruf di Bawah
+    function renderPool() {
+      const poolEl = document.getElementById("blocks-pool");
+      poolEl.innerHTML = "";
+
+      state.poolBlocks.forEach((block) => {
+        const btn = document.createElement("div");
+        btn.className = `letter-block arabic-text block-color-${block.colorIdx} ${block.used ? "used" : ""}`;
+        btn.textContent = block.char;
+        btn.draggable = !block.used && !state.isAnsweredCorrectly;
+
+        btn.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", block.id.toString());
+        });
+
+        btn.onclick = () => {
+          if (block.used || state.isAnsweredCorrectly) return;
+          // Cari slot kosong pertama dari kanan (index 0)
+          const emptyIdx = state.currentSlots.findIndex((val) => val === null);
+          if (emptyIdx !== -1) {
+            placeBlockIntoSlot(block.id, emptyIdx);
+          }
+        };
+
+        poolEl.appendChild(btn);
+      });
+    }
+
+    function placeBlockIntoSlot(blockId, slotIdx) {
+      const block = state.poolBlocks.find((b) => b.id === blockId);
+      if (!block || block.used) return;
+
+      // Jika slot tujuan sudah terisi, kembalikan dulu balok lama ke pool
+      if (state.currentSlots[slotIdx] !== null) {
+        const oldBlockId = state.currentSlots[slotIdx];
+        const oldBlock = state.poolBlocks.find((b) => b.id === oldBlockId);
+        if (oldBlock) oldBlock.used = false;
+      }
+
+      sfxClick();
+      state.currentSlots[slotIdx] = blockId;
+      block.used = true;
+      renderSlots();
+      renderPool();
+    }
+
+    function removeBlockFromSlot(slotIdx) {
+      const blockId = state.currentSlots[slotIdx];
+      if (blockId === null) return;
+      const block = state.poolBlocks.find((b) => b.id === blockId);
+      if (block) block.used = false;
+      state.currentSlots[slotIdx] = null;
+      sfxRemove();
+      renderSlots();
+      renderPool();
+    }
+
+    function setFeedback(icon, text, colorClasses) {
+      const pill = document.getElementById("feedback-pill");
+      pill.className = `flex-1 min-w-[200px] px-4 py-2.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2 transition-all ${colorClasses}`;
+      document.getElementById("feedback-icon").textContent = icon;
+      document.getElementById("feedback-text").textContent = text;
+    }
+
+    // Pemeriksaan Jawaban Otomatis
+    function checkAnswer() {
+      if (state.isAnsweredCorrectly) return;
+
+      // Pastikan semua slot terisi
+      if (state.currentSlots.includes(null)) {
+        sfxError();
+        setFeedback("⚠️", "Masih ada kotak huruf yang kosong! Ayo lengkapi dulu.", "bg-amber-100 text-amber-800 border-2 border-amber-300");
+        const slotsContainer = document.getElementById("slots-container");
+        slotsContainer.classList.remove("animate-shake");
+        void slotsContainer.offsetWidth;
+        slotsContainer.classList.add("animate-shake");
+        return;
+      }
+
+      const q = state.questions[state.qIndex];
+      const userLetters = state.currentSlots.map((bId) => {
+        const b = state.poolBlocks.find((item) => item.id === bId);
+        return b ? b.char : "";
+      });
+
+      const isCorrect = userLetters.every((ch, idx) => ch === q.letters[idx]);
+
+      if (isCorrect) {
+        // JAWABAN BENAR!
+        state.isAnsweredCorrectly = true;
+        state.stars += 10;
+        state.solvedCount += 1;
+        updateScoreUI();
+        sfxSuccess();
+        triggerMascotCelebration();
+
+        // Tampilkan Kata Tersambung / Terurai dengan Animasi Meriah
+        const banner = document.getElementById("merged-word-banner");
+        const bannerText = document.getElementById("merged-word-text");
+        if (state.mode === "tarkib") {
+          bannerText.textContent = q.word;
+          banner.classList.remove("hidden");
+        } else {
+          // Efek kata di atas terbelah menjadi huruf-huruf
+          bannerText.textContent = q.letters.join("  +  ");
+          banner.classList.remove("hidden");
+        }
+
+        const praises = [
+          "Hebat! Jawaban Benar! (+10 Bintang)",
+          "Luar Biasa! Kamu Pintar Sekali! (+10 Bintang)",
+          "Bagus Sekali! Susunan Hurufmu Tepat! (+10 Bintang)"
+        ];
+        const randomPraise = praises[Math.floor(Math.random() * praises.length)];
+        setFeedback("🌟", randomPraise, "bg-emerald-100 text-emerald-800 border-2 border-emerald-400");
+
+        document.getElementById("btn-check").classList.add("hidden");
+        document.getElementById("btn-next").classList.remove("hidden");
+
+        // Konfeti mini
+        confetti({ particleCount: 55, spread: 65, origin: { y: 0.7 } });
+
+        // Cek Hadiah Peti Harta Karun setiap 5 soal selesai
+        if (state.solvedCount % 5 === 0) {
+          state.chestsOpened += 1;
+          state.stars += 20;
+          updateScoreUI();
+          setTimeout(() => {
+            sfxTreasure();
+            confetti({ particleCount: 110, spread: 90, origin: { y: 0.6 } });
+            showModal(
+              "🎁",
+              "Peti Harta Karun Terbuka!",
+              `MasyaAllah! Kamu sudah menyelesaikan ${state.solvedCount} soal dengan hebat! Peti emas terbuka dan memberimu bonus bintang!`,
+              "+20 Bintang Harta Karun! ⭐"
+            );
+          }, 650);
+        }
+      } else {
+        // JAWABAN SALAH (Tidak mengurangi skor, animasi getar lucu)
+        sfxError();
+        setFeedback("🙈", "Belum tepat, yuk periksa urutan huruf dari kanan ke kiri dan coba lagi!", "bg-rose-100 text-rose-800 border-2 border-rose-300");
+        const slotsContainer = document.getElementById("slots-container");
+        slotsContainer.classList.remove("animate-shake");
+        void slotsContainer.offsetWidth;
+        slotsContainer.classList.add("animate-shake");
+      }
+    }
+
+    function nextQuestion() {
+      sfxClick();
+      if (state.qIndex + 1 < state.questions.length) {
+        state.qIndex += 1;
+        loadCurrentQuestion();
+      } else {
+        // SELESAI 1 LEVEL (10 SOAL)!
+        state.completedLevels[state.level] = true;
+        sfxTreasure();
+        triggerMascotCelebration();
+        confetti({ particleCount: 150, spread: 110, origin: { y: 0.55 } });
+
+        const medalTitles = {
+          1: "🏆 Juara Huruf Dasar",
+          2: "🌟 Bintang Bahasa Arab",
+          3: "🥇 Pahlawan Kata"
+        };
+
+        showModal(
+          "🎉",
+          `Selamat! ${LEVEL_INFO[state.level].name} Selesai!`,
+          `Kamu telah menaklukkan semua tantangan di ${LEVEL_INFO[state.level].name} dan meraih gelar kehormatan!`,
+          `Medali Baru: ${medalTitles[state.level]}`
+        );
+
+        // Arahkan kembali ke layar Piala & Penghargaan setelah menutup modal
+        document.getElementById("modal-btn-primary").onclick = () => {
+          closeModal();
+          document.getElementById("modal-btn-primary").onclick = closeModal;
+          showScreen("awards");
+        };
+      }
+    }
+
+    function updateScoreUI() {
+      const el = document.getElementById("score-display");
+      el.textContent = state.stars;
+      const box = document.getElementById("star-counter-box");
+      box.classList.remove("animate-pop");
+      void box.offsetWidth;
+      box.classList.add("animate-pop");
+    }
+
+    function updateAwardsUI() {
+      document.getElementById("award-total-stars").textContent = state.stars;
+      document.getElementById("award-total-solved").textContent = state.solvedCount;
+      document.getElementById("award-total-chests").textContent = state.chestsOpened;
+
+      // Cek Medali 1
+      if (state.completedLevels[1] || state.stars >= 50) {
+        unlockMedalCard(1);
+      }
+      // Cek Medali 2
+      if (state.completedLevels[2] || state.stars >= 100) {
+        unlockMedalCard(2);
+      }
+      // Cek Medali 3
+      if (state.completedLevels[3] || state.stars >= 150) {
+        unlockMedalCard(3);
+      }
+    }
+
+    function unlockMedalCard(num) {
+      const card = document.getElementById(`medal-${num}`);
+      const icon = document.getElementById(`medal-${num}-icon`);
+      const status = document.getElementById(`medal-${num}-status`);
+
+      card.className = "rounded-3xl p-4 border-4 border-amber-400 bg-gradient-to-b from-amber-50 to-amber-100 text-center shadow-lg transition-all";
+      icon.classList.remove("grayscale", "opacity-50");
+      status.className = "mt-2 inline-block text-xs font-bold px-3 py-1 rounded-full bg-emerald-500 text-white";
+      status.textContent = "✨ Berhasil Diraih!";
+    }
+
+    /* =========================================================================
+       6. MODAL & DIALOG KUSTOM
+       ========================================================================= */
+    function showModal(emoji, title, desc, rewardText) {
+      document.getElementById("modal-emoji").textContent = emoji;
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-desc").textContent = desc;
+      document.getElementById("modal-reward-badge").textContent = rewardText;
+      document.getElementById("modal-overlay").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      sfxClick();
+      document.getElementById("modal-overlay").classList.add("hidden");
+    }
+
+    function confirmExit() {
+      sfxClick();
+      showModal(
+        "👋",
+        "Sampai Jumpa Lagi!",
+        `Terima kasih sudah bermain dan belajar di Petualangan Dunia Huruf Hijaiyah! Total bintang yang kamu kumpulkan hari ini adalah ${state.stars} Bintang.`,
+        `Total Skor: ${state.stars} Bintang ⭐`
+      );
+    }
+
+    /* =========================================================================
+       7. INISIALISASI SAAT HALAMAN DIMUAT
+       ========================================================================= */
+    window.onload = function () {
+      init3DWorld();
+      animate3D();
+    };
+  </script>
+</body>
+</html>
